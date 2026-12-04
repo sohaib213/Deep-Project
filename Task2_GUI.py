@@ -325,14 +325,20 @@ class MlpApp:
                 use_bias=cfg["bias"],
             )
 
+            # test accuracy + confusion matrix
             y_pred = [Mlp_predict(x, weights, biases, cfg["sigmoid"])
                       for x in X_test]
             acc, conf_mat = evaluate_metrics_multi(y_test, y_pred)
 
+            # NEW: train accuracy (same model, but on the training data)
+            y_train_pred = [Mlp_predict(x, weights, biases, cfg["sigmoid"])
+                            for x in X_train]
+            train_acc, _ = evaluate_metrics_multi(y_train, y_train_pred)
+
             self.results_queue.put(("ok", dict(
                 weights=weights, biases=biases, use_sigmoid=cfg["sigmoid"],
                 mean=s_mean, std=s_std, classes=classes,
-                acc=acc, conf=conf_mat)))
+                acc=acc, conf=conf_mat, train_acc=train_acc)))
         except Exception as e:  # report any error back to the window
             self.results_queue.put(("error", str(e)))
 
@@ -355,19 +361,23 @@ class MlpApp:
                       ("weights", "biases", "use_sigmoid", "mean", "std",
                        "classes")}
         self.classify_btn.configure(state="normal")
-        self._show_results(payload["acc"], payload["conf"], payload["classes"])
-        self._set_status(f"Done. Test accuracy: {payload['acc'] * 100:.2f}%",
-                         "ok")
+        self._show_results(payload["acc"], payload["conf"], payload["classes"],
+                           payload["train_acc"])
+        self._set_status(
+            f"Done. Train accuracy: {payload['train_acc'] * 100:.2f}% | "
+            f"Test accuracy: {payload['acc'] * 100:.2f}%", "ok")
 
     # ------------------------------------------------------------- results
-    def _show_results(self, acc, conf, classes):
+    def _show_results(self, acc, conf, classes, train_acc):
         conf = np.asarray(conf)
         n = conf.shape[0]
         labels = [str(classes[i]) if i < len(classes) else f"Class {i}"
                   for i in range(n)]
         self.last_conf, self.last_labels = conf, labels
 
-        self.acc_label.configure(text=f"Overall accuracy: {acc * 100:.2f}%")
+        self.acc_label.configure(
+            text=f"Train accuracy: {train_acc * 100:.2f}%\n"
+                 f"Test accuracy: {acc * 100:.2f}%")
         self._draw_confusion()
 
         self.tree.delete(*self.tree.get_children())
