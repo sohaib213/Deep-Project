@@ -1,13 +1,23 @@
-import os
+import sys
 import argparse
+from pathlib import Path
 import pandas as pd
 import torch
 import torch.nn as nn
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
 
+PROJECT_PKG_DIR = Path(__file__).resolve().parent          
+ROOT_DIR = PROJECT_PKG_DIR.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 from project.dataset import build_loaders, IDX_TO_CLASS
 from project.model import get_model
+
+# Anchor output folders (change ROOT_DIR to PROJECT_PKG_DIR if you want them inside /project)
+CKPT_DIR = PROJECT_PKG_DIR / "checkpoints"
+SUB_DIR = PROJECT_PKG_DIR / "submissions"
 
 
 def train_epoch(model, loader, criterion, optimizer, scaler, device):
@@ -82,8 +92,8 @@ def run_training(model_name, epochs=30, batch_size=32, lr=1e-3):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Training [{model_name}] on {device} for {epochs} epochs")
 
-    os.makedirs("checkpoints", exist_ok=True)
-    os.makedirs("submissions", exist_ok=True)
+    CKPT_DIR.mkdir(exist_ok=True)
+    SUB_DIR.mkdir(exist_ok=True)
 
     train_loader, val_loader, test_loader = build_loaders(batch_size=batch_size)
     model = get_model(model_name).to(device)
@@ -94,7 +104,7 @@ def run_training(model_name, epochs=30, batch_size=32, lr=1e-3):
     scaler = torch.amp.GradScaler(device.type, enabled=(device.type == "cuda"))
 
     best_acc = 0.0
-    ckpt_path = f"checkpoints/{model_name}_best.pt"
+    ckpt_path = CKPT_DIR / f"{model_name}_best.pt"
 
     for epoch in range(1, epochs + 1):
         tr_loss, tr_acc = train_epoch(model, train_loader, criterion, optimizer, scaler, device)
@@ -112,7 +122,7 @@ def run_training(model_name, epochs=30, batch_size=32, lr=1e-3):
     print(f"\nBest Val Accuracy [{model_name}]: {best_acc:.4f}")
     model.load_state_dict(torch.load(ckpt_path, map_location=device))
     probs, img_ids = predict_probs(model, test_loader, device)
-    save_submission(probs, img_ids, f"submissions/sub_{model_name}.csv")
+    save_submission(probs, img_ids, SUB_DIR / f"sub_{model_name}.csv")
     return probs, img_ids
 
 

@@ -8,6 +8,7 @@ import torch
 from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
 import torchvision.transforms.functional as TF
+from pathlib import Path
 
 CLASSES = [
     "baseball_field", "beach", "dense_residential", "medium_residential",
@@ -48,9 +49,14 @@ class AerialDataset(Dataset):
         return img, torch.tensor(label, dtype=torch.long)
 
 
-def build_loaders(batch_size=32, val_split=0.2, seed=42):
-    df = pd.read_csv("Data/labels.csv")
-    test_df = pd.read_csv("Data/test.csv")
+
+BASE_DIR = Path(__file__).resolve().parent
+DATA_ROOT = BASE_DIR / "Data"
+
+
+def build_loaders(batch_size=32, img_size=224, val_split=0.2, seed=42):
+    df = pd.read_csv(DATA_ROOT / "labels.csv")
+    test_df = pd.read_csv(DATA_ROOT / "test.csv")
 
     train_df, val_df = train_test_split(
         df, test_size=val_split, stratify=df["label"], random_state=seed
@@ -59,6 +65,7 @@ def build_loaders(batch_size=32, val_split=0.2, seed=42):
     norm = transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
 
     train_tf = transforms.Compose([
+        transforms.Resize((img_size, img_size)),
         transforms.RandomHorizontalFlip(),
         transforms.RandomVerticalFlip(),
         Random90Rotate(),
@@ -68,20 +75,22 @@ def build_loaders(batch_size=32, val_split=0.2, seed=42):
     ])
 
     eval_tf = transforms.Compose([
+        transforms.Resize((img_size, img_size)),
         transforms.ToTensor(),
         norm,
     ])
 
-    train_ds = AerialDataset(train_df, "Data/data", train_tf)
-    val_ds = AerialDataset(val_df, "Data/data", eval_tf)
-    test_ds = AerialDataset(test_df, "Data/test", eval_tf, is_test=True)
+    train_ds = AerialDataset(train_df, DATA_ROOT / "data", train_tf)
+    val_ds = AerialDataset(val_df, DATA_ROOT / "data", eval_tf)
+    test_ds = AerialDataset(test_df, DATA_ROOT / "test", eval_tf, is_test=True)
 
-    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, num_workers=0, pin_memory=True)
-    val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False, num_workers=0, pin_memory=True)
-    test_loader = DataLoader(test_ds, batch_size=batch_size, shuffle=False, num_workers=0, pin_memory=True)
+    use_pin_memory = torch.cuda.is_available()
+
+    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, num_workers=0, pin_memory=use_pin_memory)
+    val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False, num_workers=0, pin_memory=use_pin_memory)
+    test_loader = DataLoader(test_ds, batch_size=batch_size, shuffle=False, num_workers=0, pin_memory=use_pin_memory)
 
     return train_loader, val_loader, test_loader
-
 
 if __name__ == "__main__":
     train_loader, _, _ = build_loaders()

@@ -1,23 +1,22 @@
 import os
+from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
 from PIL import Image
 from collections import Counter
 
+# Resolve paths relative to this script's directory (d:\projects\Deep-Project\project)
+BASE_DIR = Path(__file__).resolve().parent
+dataFolder = BASE_DIR / "Data"
 
-dataFolder = "Data"
-DATA_DIR = f"{dataFolder}/data"
-TEST_DIR = f"{dataFolder}/test"
-LABELS_CSV = f"{dataFolder}/labels.csv"
-TEST_CSV = f"{dataFolder}/test.csv"
+DATA_DIR = dataFolder / "data"
+TEST_DIR = dataFolder / "test"
+LABELS_CSV = dataFolder / "labels.csv"
+TEST_CSV = dataFolder / "test.csv"
 
-# 1. Load CSVs
+# 1. Load CSVs (removed the duplicate pd.read_csv line)
 df = pd.read_csv(LABELS_CSV)
 test_df = pd.read_csv(TEST_CSV)
-
-print(f"Total training samples: {len(df)}")
-print(f"Total test samples:     {len(test_df)}")
-print(f"Missing values in labels.csv:\n{df.isnull().sum()}\n")
 
 # 2. Check Class Distribution
 class_counts = df["label"].value_counts()
@@ -38,7 +37,6 @@ plt.show()
 
 # 3. Inspect Image Dimensions, Modes, and Corrupted Files
 sizes = Counter()
-modes = Counter()
 corrupted = []
 
 for img_id in df["image_id"]:
@@ -46,7 +44,6 @@ for img_id in df["image_id"]:
     try:
         with Image.open(img_path) as img:
             sizes[img.size] += 1   # (width, height)
-            modes[img.mode] += 1   # e.g., 'RGB', 'L'
     except Exception as e:
         corrupted.append((img_id, str(e)))
 
@@ -54,9 +51,6 @@ print("\nImage Dimensions (Width, Height) in Train:")
 for size, count in sizes.most_common():
     print(f"  {size}: {count} images")
 
-print("\nColor Modes in Train:")
-for mode, count in modes.items():
-    print(f"  {mode}: {count} images")
 
 if corrupted:
     print(f"\nWARNING: {len(corrupted)} corrupted images found:", corrupted[:5])
