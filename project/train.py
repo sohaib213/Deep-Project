@@ -6,8 +6,8 @@ import torch.nn as nn
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
 
-from dataset import build_loaders, IDX_TO_CLASS
-from model import get_model
+from project.dataset import build_loaders, IDX_TO_CLASS
+from project.model import get_model
 
 
 def train_epoch(model, loader, criterion, optimizer, scaler, device):

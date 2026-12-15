@@ -1,5 +1,6 @@
 __pycache__/
-/project/Data
+/project/Data/test
+/project/Data/data
 checkpoints/resnet_best.pt
 checkpoints/vgg_best.pt
 Reports/Neural Network Task2_T55_Document.pdf
