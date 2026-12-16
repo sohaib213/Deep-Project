@@ -141,6 +141,6 @@ if __name__ == "__main__":
             probs, img_ids = run_training(name, args.epochs, args.batch_size, args.lr)
             all_probs.append(probs)
         ensemble_probs = sum(all_probs) / len(all_probs)
-        save_submission(ensemble_probs, img_ids, "submissions/sub_ensemble.csv")
+        save_submission(ensemble_probs, img_ids, SUB_DIR / "sub_ensemble.csv")
     else:
         run_training(args.model, args.epochs, args.batch_size, args.lr)

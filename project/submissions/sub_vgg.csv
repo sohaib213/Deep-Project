@@ -26,7 +26,7 @@ image_id,label
 0570ea72a167,forest
 058b5ee1a2dd,beach
 060fc65e9011,dense_residential
-061664a35b24,parking_lot
+061664a35b24,beach
 064e97f5883e,farmland
 070f48c2ba4e,storage_tanks
 0721a8139a45,farmland
@@ -90,7 +90,7 @@ image_id,label
 15a905b408f6,river
 15ac37f00de9,farmland
 16054b9e313a,baseball_field
-160a56e11cd2,farmland
+160a56e11cd2,parking_lot
 161bbc030cb4,storage_tanks
 16476e3f1127,beach
 1652142c4b6e,sparse_residential
@@ -120,7 +120,7 @@ image_id,label
 1c79ac854642,sparse_residential
 1c82780f0e84,dense_residential
 1d0617355cce,dense_residential
-1d4d08e717c1,medium_residential
+1d4d08e717c1,dense_residential
 1d6b59782bf7,beach
 1d8eddbcb45c,forest
 1d91fe39d801,beach
@@ -160,7 +160,7 @@ image_id,label
 23966b835cd1,medium_residential
 23a13e207fd2,baseball_field
 23ac64e5d1aa,sparse_residential
-23cecf1e296d,sparse_residential
+23cecf1e296d,baseball_field
 23d34fb658a5,river
 23d77f97294d,sparse_residential
 23ef5561839e,dense_residential
@@ -247,7 +247,7 @@ image_id,label
 3b6e33f795a8,forest
 3c0a584ea7cd,dense_residential
 3c64b7e554ef,river
-3c8aae879606,harbor
+3c8aae879606,dense_residential
 3c9b7cd1983e,farmland
 3d0d3ffd67e6,parking_lot
 3d1fd7c04424,storage_tanks
@@ -358,7 +358,7 @@ image_id,label
 54ad2b8630b8,harbor
 552734077cd2,beach
 554099024997,medium_residential
-55ab946da5b5,medium_residential
+55ab946da5b5,dense_residential
 55e904e14f8e,storage_tanks
 569d7aeb640e,harbor
 56b243cdda26,river
@@ -367,14 +367,14 @@ image_id,label
 5761b09943db,parking_lot
 579bd4244ae4,sparse_residential
 57c8f6f60c0b,beach
-57cc6c2ab61c,storage_tanks
+57cc6c2ab61c,dense_residential
 592c6a0e14d4,river
 592cfe25b858,baseball_field
 5a0d4f8c3030,baseball_field
 5a6d45963580,river
 5a766ac40f4c,medium_residential
 5aff459440dd,parking_lot
-5b33cb3f1551,storage_tanks
+5b33cb3f1551,dense_residential
 5c21245e9a7d,dense_residential
 5c699e1f458c,harbor
 5cce5ba931d4,river
@@ -450,7 +450,7 @@ image_id,label
 6b65a6a48b81,farmland
 6b766741cd26,parking_lot
 6c456d931b4a,sparse_residential
-6c4c450b623a,medium_residential
+6c4c450b623a,baseball_field
 6cdcd3beadef,sparse_residential
 6cf4d2fdd37f,medium_residential
 6d3e484854d7,baseball_field
@@ -463,7 +463,7 @@ image_id,label
 6e4ae0717da5,storage_tanks
 6e5fbf719749,forest
 6e6c4c646f56,baseball_field
-6e96f611e00c,river
+6e96f611e00c,farmland
 6eb1de50c1ba,harbor
 6eb6d54bf697,dense_residential
 6ee3560792ea,beach
@@ -475,7 +475,7 @@ image_id,label
 70a5e979a505,beach
 70b3e6dfc9c3,beach
 712636bba455,baseball_field
-712b8f430040,harbor
+712b8f430040,river
 72176085f3fd,forest
 7233d5af9813,beach
 725d42593c4b,sparse_residential
@@ -505,7 +505,7 @@ image_id,label
 79eae4610751,storage_tanks
 7a0ecfea958c,baseball_field
 7a0eea445237,harbor
-7a134ada2e51,baseball_field
+7a134ada2e51,farmland
 7a37f3d677eb,sparse_residential
 7a52cd11cb32,farmland
 7a59697d93f0,storage_tanks
@@ -578,7 +578,7 @@ image_id,label
 887cedb9ccdd,river
 888fed6eb773,parking_lot
 889fe107443b,beach
-88f47eed6990,sparse_residential
+88f47eed6990,storage_tanks
 88f4ca541584,farmland
 88fc929a4dda,baseball_field
 891f691217ab,storage_tanks
@@ -640,7 +640,7 @@ image_id,label
 9740b2122d52,farmland
 977117059154,farmland
 97c758391dd2,river
-9826a55f555f,dense_residential
+9826a55f555f,harbor
 985070727f44,medium_residential
 987a8f7100d2,farmland
 98a21f1c914d,harbor
@@ -778,9 +778,9 @@ b717548d5f57,beach
 b72423d687d5,medium_residential
 b734197dadf3,sparse_residential
 b77c1be6febe,medium_residential
-b798e03404cd,medium_residential
+b798e03404cd,dense_residential
 b79fa51d3045,harbor
-b7c4b3ee9b1f,beach
+b7c4b3ee9b1f,farmland
 b7ed70cff111,river
 b81bda1d386a,river
 b81c14e57fcc,dense_residential
@@ -828,7 +828,7 @@ bf348ab6eb7b,dense_residential
 bf3c4c064343,farmland
 bf67de423a0a,farmland
 bf7330269664,medium_residential
-bfcf648cfc3a,beach
+bfcf648cfc3a,farmland
 c03832d04ab4,sparse_residential
 c05e5adeb303,river
 c0bf3b37623d,harbor
@@ -986,7 +986,7 @@ e3e32e4229ac,river
 e3e492f3911c,sparse_residential
 e3f9899a62ba,beach
 e43b8b4c0c7c,dense_residential
-e45e2ad08eef,medium_residential
+e45e2ad08eef,dense_residential
 e4917f7d91c4,beach
 e4c4cc4c61a2,forest
 e4d436925bfa,farmland
@@ -1022,7 +1022,7 @@ e9eba9fe9a5e,harbor
 ea299a229914,beach
 ea350f17c157,medium_residential
 eaab06296a5e,parking_lot
-eafde7d95f73,medium_residential
+eafde7d95f73,dense_residential
 eb10052acead,storage_tanks
 ec4643db3c20,sparse_residential
 ec9f180364f3,harbor
@@ -1063,7 +1063,7 @@ f46976af10be,dense_residential
 f5b16d2fe1fc,harbor
 f5d92b5574dc,farmland
 f6295eb4667a,harbor
-f6558f35244f,storage_tanks
+f6558f35244f,farmland
 f6c8b8b9d915,dense_residential
 f6f9c71f9a4d,parking_lot
 f7a67b947b5a,forest
