@@ -1,13 +1,18 @@
-import sys
 import argparse
+import math
+import random
+import sys
+import time
 from pathlib import Path
+
+import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
 
-PROJECT_PKG_DIR = Path(__file__).resolve().parent          
+PROJECT_PKG_DIR = Path(__file__).resolve().parent
 ROOT_DIR = PROJECT_PKG_DIR.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
@@ -15,7 +20,7 @@ if str(ROOT_DIR) not in sys.path:
 from project.dataset import build_loaders, IDX_TO_CLASS
 from project.model import get_model
 
-# Anchor output folders (change ROOT_DIR to PROJECT_PKG_DIR if you want them inside /project)
+# Output folders within the project
 CKPT_DIR = PROJECT_PKG_DIR / "checkpoints"
 SUB_DIR = PROJECT_PKG_DIR / "submissions"
 
@@ -126,13 +131,97 @@ def run_training(model_name, epochs=30, batch_size=32, lr=1e-3):
     return probs, img_ids
 
 
+def train_vit_epoch(model, loader, criterion, optimizer, device):
+    model.train()
+    total_loss, correct, total = 0.0, 0, 0
+
+    for x, y in loader:
+        x, y = x.to(device), y.to(device)
+        optimizer.zero_grad(set_to_none=True)
+        out = model(x)
+        loss = criterion(out, y)
+        if not torch.isfinite(loss):
+            raise FloatingPointError("Non-finite ViT training loss")
+
+        loss.backward()
+        nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
+        optimizer.step()
+
+        total_loss += loss.item() * x.size(0)
+        correct += (out.argmax(1) == y).sum().item()
+        total += x.size(0)
+
+    return total_loss / total, correct / total
+
+
+def vit_scheduler(optimizer, epochs):
+    def factor(i):
+        if i < 3:
+            return (i + 1) / 3
+        progress = (i - 3) / max(1, epochs - 3)
+        return 0.5 * (1 + math.cos(math.pi * progress))
+
+    return torch.optim.lr_scheduler.LambdaLR(optimizer, factor)
+
+
+def run_vit_training(epochs=30, batch_size=32, lr=3e-4):
+    random.seed(42)
+    np.random.seed(42)
+    torch.manual_seed(42)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    train_loader, val_loader, _ = build_loaders(batch_size=batch_size)
+    model = get_model("vit").float().to(device)
+    criterion = nn.CrossEntropyLoss(label_smoothing=0.05)
+    optimizer = AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
+    scheduler = vit_scheduler(optimizer, epochs)
+
+    CKPT_DIR.mkdir(exist_ok=True)
+    results = PROJECT_PKG_DIR / "results"
+    results.mkdir(exist_ok=True)
+    name = "vit_local" if (CKPT_DIR / "vit_best.pt").exists() else "vit"
+    ckpt_path = CKPT_DIR / f"{name}_best.pt"
+    best_acc, history = -1.0, []
+    print(f"Training [vit] on {device} for {epochs} epochs (FP32). Saving to {ckpt_path}")
+
+    for epoch in range(1, epochs + 1):
+        start = time.perf_counter()
+        rate = optimizer.param_groups[0]["lr"]
+        tr_loss, tr_acc = train_vit_epoch(model, train_loader, criterion, optimizer, device)
+        va_loss, va_acc = evaluate(model, val_loader, criterion, device)
+        if not math.isfinite(va_loss):
+            raise FloatingPointError("Non-finite ViT validation loss")
+        scheduler.step()
+
+        if va_acc > best_acc:
+            best_acc = va_acc
+            torch.save(model.state_dict(), ckpt_path)
+
+        history.append(dict(epoch=epoch, train_loss=tr_loss, train_accuracy=tr_acc,
+                            val_loss=va_loss, val_accuracy=va_acc, learning_rate=rate,
+                            epoch_time_sec=round(time.perf_counter() - start, 2)))
+        pd.DataFrame(history).to_csv(results / f"{name}_history.csv", index=False)
+        print(f"Epoch {epoch:02d}/{epochs} | Train: {tr_loss:.4f} ({tr_acc:.2%}) | "
+              f"Val: {va_loss:.4f} ({va_acc:.2%}) | LR: {rate:.8f}", flush=True)
+
+    print(f"Best ViT validation accuracy: {best_acc:.4%} | {ckpt_path}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default="vgg", choices=["vgg", "resnet", "multiscale", "attention", "all"])
+    parser.add_argument("--model", default="vgg",
+                        choices=["vgg", "resnet", "multiscale", "attention", "vit", "all"],
+                        help="Choose vit separately. The all option trains the four CNNs.")
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--batch-size", type=int, default=32)
-    parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--lr", type=float, help="Defaults to 0.0003 for ViT and 0.001 for CNNs")
     args = parser.parse_args()
+    if args.model == "vit" and (args.epochs < 1 or args.batch_size < 1):
+        parser.error("ViT epochs and batch size must be positive.")
+    if args.lr is None:
+        args.lr = 3e-4 if args.model == "vit" else 1e-3
 
     if args.model == "all":
         all_probs = []
@@ -142,5 +231,7 @@ if __name__ == "__main__":
             all_probs.append(probs)
         ensemble_probs = sum(all_probs) / len(all_probs)
         save_submission(ensemble_probs, img_ids, SUB_DIR / "sub_ensemble.csv")
+    elif args.model == "vit":
+        run_vit_training(args.epochs, args.batch_size, args.lr)
     else:
         run_training(args.model, args.epochs, args.batch_size, args.lr)

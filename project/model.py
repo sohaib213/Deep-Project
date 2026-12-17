@@ -172,17 +172,19 @@ class AttentionCNN(nn.Module):
     def forward(self, x):
         return self.head(self.features(x))
 
-
 def get_model(name, num_classes=11):
+    if name == "vit":
+        from .vit_model import VisionTransformer
+        return VisionTransformer(num_classes=num_classes)
+
     registry = {
         "vgg": PlainVGGNet,
         "resnet": CustomResNet,
         "multiscale": MultiScaleNet,
         "attention": AttentionCNN,
     }
+
     return registry[name](num_classes=num_classes)
-
-
 if __name__ == "__main__":
     x = torch.randn(2, 3, 256, 256)
     for name in ["vgg", "resnet", "multiscale", "attention"]:

@@ -55,7 +55,7 @@ def load_trained_model(name, device):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--models", nargs="+", default=ALL_MODELS, choices=ALL_MODELS)
+    parser.add_argument("--models", nargs="+", default=ALL_MODELS, choices=ALL_MODELS + ["vit"])
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--out", default="sub_ensemble.csv")
     args = parser.parse_args()
