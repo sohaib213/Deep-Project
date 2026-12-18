@@ -55,7 +55,7 @@ def load_trained_model(name, device):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--models", nargs="+", default=ALL_MODELS, choices=ALL_MODELS + ["vit"])
+    parser.add_argument("--models", nargs="+", default=ALL_MODELS + ["vit"])
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--out", default="sub_ensemble.csv")
     args = parser.parse_args()
@@ -81,8 +81,19 @@ def main():
         test_probs, test_ids = predict_probs(model, test_loader, device, has_labels=False)
         test_probs_list.append(test_probs)
 
-    # Soft-voting ensemble
-    ens_val_probs = sum(val_probs_list) / len(val_probs_list)
+    MODEL_WEIGHTS = {
+        "vgg": 0.15,
+        "resnet": 0.18,
+        "multiscale": 0.27,
+        "attention": 0.32,
+        "vit": 0.08,
+    }
+    weights = [MODEL_WEIGHTS[name] for name in args.models]
+    w_sum = sum(weights)
+    weights = [w / w_sum for w in weights]
+
+    # Weighted soft-voting ensemble
+    ens_val_probs = sum(w * p for w, p in zip(weights, val_probs_list))
     ens_preds = ens_val_probs.argmax(1)
     ens_acc = (ens_preds == val_labels).float().mean().item()
     print(f"\n[Ensemble  ] Val Accuracy ({len(args.models)} models): {ens_acc:.4f}\n")
@@ -99,7 +110,7 @@ def main():
     print(cm_df)
 
     # Save test submission
-    ens_test_probs = sum(test_probs_list) / len(test_probs_list)
+    ens_test_probs = sum(w * p for w, p in zip(weights, test_probs_list))
     final_labels = [IDX_TO_CLASS[i] for i in ens_test_probs.argmax(1).tolist()]
     sub = pd.DataFrame({"image_id": test_ids, "label": final_labels})
     out_path = SUB_DIR / args.out
