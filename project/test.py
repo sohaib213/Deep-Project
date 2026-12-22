@@ -19,18 +19,21 @@ ALL_MODELS = ["vgg", "resnet", "multiscale", "attention"]
 
 
 @torch.no_grad()
-def predict_probs(model, loader, device, has_labels=False):
+def predict_probs(model, loader, device, has_labels=False,use_tta=True):
     model.eval()
     all_probs, targets = [], []
 
     for x, target in loader:
         x = x.to(device)
         p0 = torch.softmax(model(x), dim=1)
-        p1 = torch.softmax(model(torch.flip(x, dims=[3])), dim=1)
-        p2 = torch.softmax(model(torch.flip(x, dims=[2])), dim=1)
-        p3 = torch.softmax(model(torch.rot90(x, k=1, dims=[2, 3])), dim=1)
+        if use_tta:
+            p1 = torch.softmax(model(torch.flip(x, dims=[3])), dim=1)
+            p2 = torch.softmax(model(torch.flip(x, dims=[2])), dim=1)
+            p3 = torch.softmax(model(torch.rot90(x, k=1, dims=[2, 3])), dim=1)
+            probs = (p0 + p1 + p2 + p3) / 4.0
+        else :
+            probs = p0
 
-        probs = (p0 + p1 + p2 + p3) / 4.0
         all_probs.append(probs.cpu())
 
         if has_labels:
@@ -58,7 +61,11 @@ def main():
     parser.add_argument("--models", nargs="+", default=ALL_MODELS + ["vit"])
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--out", default="sub_ensemble.csv")
+    parser.add_argument("--no-tta", action="store_true")
     args = parser.parse_args()
+
+    use_tta = not args.no_tta
+    mode = "with TTA" if use_tta else "no TTA"
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     SUB_DIR.mkdir(exist_ok=True)
@@ -73,12 +80,12 @@ def main():
     for name in args.models:
         model = load_trained_model(name, device)
 
-        val_probs, val_labels = predict_probs(model, val_loader, device, has_labels=True)
+        val_probs, val_labels = predict_probs(model, val_loader, device, has_labels=True, use_tta=use_tta)
         val_acc = (val_probs.argmax(1) == val_labels).float().mean().item()
-        print(f"[{name:10s}] Val Accuracy (with TTA): {val_acc:.4f}")
+        print(f"[{name:10s}] Val Accuracy ({mode}): {val_acc:.4f}")
         val_probs_list.append(val_probs)
 
-        test_probs, test_ids = predict_probs(model, test_loader, device, has_labels=False)
+        test_probs, test_ids = predict_probs(model, test_loader, device, has_labels=False, use_tta=use_tta)
         test_probs_list.append(test_probs)
 
     MODEL_WEIGHTS = {
@@ -96,7 +103,7 @@ def main():
     ens_val_probs = sum(w * p for w, p in zip(weights, val_probs_list))
     ens_preds = ens_val_probs.argmax(1)
     ens_acc = (ens_preds == val_labels).float().mean().item()
-    print(f"\n[Ensemble  ] Val Accuracy ({len(args.models)} models): {ens_acc:.4f}\n")
+    print(f"\n[Ensemble  ] Val Accuracy ({len(args.models)} models, {mode}): {ens_acc:.4f}\n")
 
     print("Classification Report:")
     print(classification_report(val_labels.numpy(), ens_preds.numpy(), target_names=CLASSES, digits=4))
